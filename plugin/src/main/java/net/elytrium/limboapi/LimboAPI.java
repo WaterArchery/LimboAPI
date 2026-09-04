@@ -619,7 +619,7 @@ public class LimboAPI implements LimboFactory {
   }
 
   public void setKickCallback(Player player, Function<KickedFromServerEvent, Boolean> queue) {
-    if (!isClosed(player)) {
+    if (queue != null && !isClosed(player)) {
       this.kickCallback.put(player, queue);
     }
   }
@@ -633,7 +633,7 @@ public class LimboAPI implements LimboFactory {
   }
 
   public void setNextServer(Player player, RegisteredServer nextServer) {
-    if (!isClosed(player)) {
+    if (nextServer != null && !isClosed(player)) {
       this.nextServer.put(player, nextServer);
     }
   }
