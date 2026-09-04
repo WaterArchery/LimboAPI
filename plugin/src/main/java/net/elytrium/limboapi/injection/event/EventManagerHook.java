@@ -34,10 +34,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import net.elytrium.commons.utils.reflection.ReflectionException;
 import net.elytrium.limboapi.LimboAPI;
@@ -52,7 +52,7 @@ public class EventManagerHook {
   private static final MethodHandle FIRE_METHOD;
   private static final MethodHandle FUTURE_FIELD;
 
-  private final Set<GameProfile> proceededProfiles = new HashSet<>();
+  private final Set<GameProfile> proceededProfiles = ConcurrentHashMap.newKeySet();
   private final LimboAPI plugin;
   private final VelocityEventManager eventManager;
 

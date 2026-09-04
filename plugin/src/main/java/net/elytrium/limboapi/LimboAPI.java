@@ -53,8 +53,6 @@ import java.io.InputStream;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.nio.file.Path;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -148,9 +146,9 @@ public class LimboAPI implements LimboFactory {
   private final CachedPackets packets;
   private final PacketFactory packetFactory;
   private final SimpleItemComponentManager itemComponentManager = new SimpleItemComponentManager();
-  private final HashMap<Player, LoginTasksQueue> loginQueue;
-  private final HashMap<Player, Function<KickedFromServerEvent, Boolean>> kickCallback;
-  private final HashMap<Player, RegisteredServer> nextServer;
+  private final Map<Player, LoginTasksQueue> loginQueue;
+  private final Map<Player, Function<KickedFromServerEvent, Boolean>> kickCallback;
+  private final Map<Player, RegisteredServer> nextServer;
 
   private PreparedPacketFactory preparedPacketFactory;
   private PreparedPacketFactory configPreparedPacketFactory;
@@ -169,12 +167,12 @@ public class LimboAPI implements LimboFactory {
     this.server = (VelocityServer) server;
     this.metricsFactory = metricsFactory;
     this.configFile = dataDirectory.resolve("config.yml").toFile();
-    this.players = new HashSet<>();
+    this.players = ConcurrentHashMap.newKeySet();
     this.packetFactory = new PacketFactoryImpl();
     this.packets = new CachedPackets(this);
-    this.loginQueue = new HashMap<>();
-    this.kickCallback = new HashMap<>();
-    this.nextServer = new HashMap<>();
+    this.loginQueue = new ConcurrentHashMap<>();
+    this.kickCallback = new ConcurrentHashMap<>();
+    this.nextServer = new ConcurrentHashMap<>();
 
     int maximumProtocolVersionNumber = ProtocolVersion.MAXIMUM_VERSION.getProtocol();
     if (maximumProtocolVersionNumber < SUPPORTED_MAXIMUM_PROTOCOL_VERSION_NUMBER) {
@@ -583,7 +581,7 @@ public class LimboAPI implements LimboFactory {
   }
 
   public void setLimboJoined(Player player) {
-    if (!this.isLimboJoined(player)) {
+    if (!this.isLimboJoined(player) && !isClosed(player)) {
       ConnectedPlayer connectedPlayer = (ConnectedPlayer) player;
       connectedPlayer.getPhase().onFirstJoin(connectedPlayer);
       this.players.add(player);
@@ -603,7 +601,9 @@ public class LimboAPI implements LimboFactory {
   }
 
   public void addLoginQueue(Player player, LoginTasksQueue queue) {
-    this.loginQueue.put(player, queue);
+    if (!isClosed(player)) {
+      this.loginQueue.put(player, queue);
+    }
   }
 
   public void removeLoginQueue(Player player) {
@@ -619,7 +619,9 @@ public class LimboAPI implements LimboFactory {
   }
 
   public void setKickCallback(Player player, Function<KickedFromServerEvent, Boolean> queue) {
-    this.kickCallback.put(player, queue);
+    if (!isClosed(player)) {
+      this.kickCallback.put(player, queue);
+    }
   }
 
   public void removeKickCallback(Player player) {
@@ -631,7 +633,9 @@ public class LimboAPI implements LimboFactory {
   }
 
   public void setNextServer(Player player, RegisteredServer nextServer) {
-    this.nextServer.put(player, nextServer);
+    if (!isClosed(player)) {
+      this.nextServer.put(player, nextServer);
+    }
   }
 
   public void removeNextServer(Player player) {
@@ -656,6 +660,18 @@ public class LimboAPI implements LimboFactory {
 
   public UUID getInitialID(Player player) {
     return INITIAL_ID.get(player);
+  }
+
+  public void removePlayer(Player player) {
+    this.players.remove(player);
+    this.loginQueue.remove(player);
+    this.kickCallback.remove(player);
+    this.nextServer.remove(player);
+    INITIAL_ID.remove(player);
+  }
+
+  private static boolean isClosed(Player player) {
+    return ((ConnectedPlayer) player).getConnection().isClosed();
   }
 
   public LoginListener getLoginListener() {
