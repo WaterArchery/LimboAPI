@@ -179,6 +179,10 @@ public class LoginListener {
               playerKey
           );
 
+          // Velocity-CTD skips DisconnectEvent when LoginEvent was never fired (players lost during limbo login),
+          // so player-keyed maps must be cleaned on channel close instead.
+          connection.getChannel().closeFuture().addListener(future -> this.plugin.removePlayer(player));
+
           if (connection.getProtocolVersion().noLessThan(ProtocolVersion.MINECRAFT_1_19_3)) {
             TAB_LIST_SETTER.accept(player, new RewritingVelocityTabList(player));
           } else if (connection.getProtocolVersion().noLessThan(ProtocolVersion.MINECRAFT_1_8)) {
