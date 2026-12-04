@@ -45,6 +45,7 @@ import com.velocitypowered.proxy.protocol.netty.MinecraftDecoder;
 import com.velocitypowered.proxy.protocol.netty.MinecraftEncoder;
 import com.velocitypowered.proxy.protocol.netty.MinecraftVarintLengthEncoder;
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufAllocator;
 import io.netty.channel.ChannelHandler;
 import io.netty.channel.ChannelPipeline;
 import java.io.File;
@@ -423,12 +424,12 @@ public class LimboAPI implements LimboFactory {
     return (PreparedPacket) this.configPreparedPacketFactory.createPreparedPacket(minVersion, maxVersion);
   }
 
-  public ByteBuf encodeSingleLogin(MinecraftPacket packet, ProtocolVersion version) {
-    return this.loginPreparedPacketFactory.encodeSingle(packet, version);
+  public ByteBuf encodeSingleLogin(MinecraftPacket packet, ProtocolVersion version, ByteBufAllocator alloc) {
+    return this.loginPreparedPacketFactory.encodeSingle(packet, version, alloc);
   }
 
-  public ByteBuf encodeSingleLoginUncompressed(MinecraftPacket packet, ProtocolVersion version) {
-    return this.loginUncompressedPreparedPacketFactory.encodeSingle(packet, version);
+  public ByteBuf encodeSingleLoginUncompressed(MinecraftPacket packet, ProtocolVersion version, ByteBufAllocator alloc) {
+    return this.loginUncompressedPreparedPacketFactory.encodeSingle(packet, version, alloc);
   }
 
   public void inject3rdParty(Player player, MinecraftConnection connection, ChannelPipeline pipeline) {
@@ -619,7 +620,9 @@ public class LimboAPI implements LimboFactory {
   }
 
   public void setKickCallback(Player player, Function<KickedFromServerEvent, Boolean> queue) {
-    if (queue != null && !isClosed(player)) {
+    if (queue == null) {
+      this.kickCallback.remove(player);
+    } else if (!isClosed(player)) {
       this.kickCallback.put(player, queue);
     }
   }
@@ -692,10 +695,6 @@ public class LimboAPI implements LimboFactory {
 
   public ProtocolVersion getPrepareMaxVersion() {
     return this.maxVersion;
-  }
-
-  public EventManagerHook getEventManagerHook() {
-    return this.eventManagerHook;
   }
 
   @Override
