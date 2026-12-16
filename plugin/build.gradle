@@ -152,7 +152,8 @@ enum MinecraftVersion {
   MINECRAFT_26_1,
   MINECRAFT_26_2,
   MINECRAFT_26_3,
-  MINECRAFT_26_4
+  MINECRAFT_26_4,
+  MINECRAFT_26_4_1
 
   public static final List<MinecraftVersion> WORLD_VERSIONS = List.of(
     MINECRAFT_1_13,
@@ -271,7 +272,7 @@ static boolean validateServer(File file, String expected) {
 }
 
 File getServerJar(String version) {
-  File manifestFile = this.downloadVersionManifest(version)
+  File manifestFile = this.downloadVersionManifest(version == "26.4.1" ? "26.4.1-rc-3" : version)
   Object manifest = new JsonSlurper().parse(manifestFile)
 
   File jarFile = new File(dataDirectory, "${version}/server.jar")
